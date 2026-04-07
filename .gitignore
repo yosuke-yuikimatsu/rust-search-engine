@@ -4,3 +4,5 @@
 /docs*
 Cargo*
 *.json
+/tinygrad
+tinygrad

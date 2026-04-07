@@ -1,9 +1,11 @@
+use crate::IndexerError;
 use arrow_array::types::Float32Type;
 use arrow_array::{FixedSizeListArray, RecordBatch, StringArray};
 use arrow_schema::{DataType, Field, Schema};
 use lancedb::Connection;
 use lancedb::database::CreateTableMode;
 use lancedb::index::Index;
+use reqwest::Client;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -12,12 +14,30 @@ pub async fn connect_to_db(path_to_db: &str) -> Result<lancedb::Connection, lanc
     Ok(db)
 }
 
+pub async fn get_embedding_length() -> Result<usize, IndexerError> {
+    let client: Client = Client::new();
+
+    let resp = client
+        .post("http://127.0.0.1:6060/embed")
+        .json(&serde_json::json!({ "inputs": ["this is a test message to check the length of the ouput embedding"] }))
+        .send()
+        .await?
+        .error_for_status()?;
+
+    let embedding: Vec<Vec<f32>> = resp.json().await?;
+
+    Ok(embedding[0].len())
+}
+
 pub async fn create_table_with_embedding_index(
     db: &Connection,
     table_name: &str,
     embedding_table: Vec<(PathBuf, Vec<f32>)>,
-) -> Result<lancedb::Table, lancedb::Error> {
-    let ndims = 384;
+) -> Result<lancedb::Table, IndexerError> {
+    let ndims: i32 = get_embedding_length()
+        .await?
+        .try_into()
+        .expect("Failed to covert usize to i32");
     let schema = Arc::new(Schema::new(vec![
         Field::new("file_path", DataType::Utf8, false),
         Field::new(

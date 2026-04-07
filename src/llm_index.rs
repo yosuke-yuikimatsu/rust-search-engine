@@ -2,12 +2,31 @@ use reqwest::Client;
 use std::fmt::Debug;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitStatus};
+use std::process::Command;
 use std::time::Duration;
 use tokio::time::sleep;
+use crate::matrix::Matrix;
 
 use crate::IndexerError;
-use crate::index::{read_file};
+use crate::reader::read_file;
+
+pub fn split_into_chunks(s: &str, chunk_size : usize) -> Vec<String> {
+    let mut chunks = Vec::new();
+    let mut start = 0;
+
+    while start < s.len() && chunks.len() < 8 {
+        let mut end = (start + chunk_size).min(s.len());
+
+        while end < s.len() && !s.is_char_boundary(end) {
+            end -= 1;
+        }
+
+        chunks.push(s[start..end].to_string());
+        start = end;
+    }
+
+    chunks
+}
 
 pub async fn ensure_embedder_running() -> Result<(), IndexerError> {
     // if container is already running then proceed to building embeddings
@@ -20,7 +39,7 @@ pub async fn ensure_embedder_running() -> Result<(), IndexerError> {
         .args(["ps", "-a", "--format", "{{.Names}}"])
         .output()?;
 
-    let mut status = ExitStatus::default();
+    let status;
     let names = String::from_utf8_lossy(&container_exists.stdout);
     if names.lines().any(|x| x == "embedder") {
         status = Command::new("docker")
@@ -40,7 +59,7 @@ pub async fn ensure_embedder_running() -> Result<(), IndexerError> {
                 "--name",
                 "embedder",
                 "-p",
-                "6060:60",
+                "6060:80",
                 "-v",
                 "./data:/data",
                 "ghcr.io/huggingface/text-embeddings-inference:cpu-1.9",
@@ -114,18 +133,26 @@ pub async fn embed_dir<P: AsRef<Path> + Debug>(
             continue;
         } else {
             let parsed_file = match read_file(&file_path) {
-                Ok(data) => [data],
+                Ok(data) => data,
                 Err(e) => {
-                    eprintln!("Failed to read file - {e:?}");
+                    eprintln!(
+                        "Failed to read file {path_to_file} - {e:?}",
+                        path_to_file = file_path.to_str().unwrap_or("unrecognized path")
+                    );
                     continue;
                 }
             };
 
-            let embedding = embed_batch(&parsed_file)
-                .await?
-                .into_iter()
-                .flatten()
-                .collect();
+            
+
+            if parsed_file.is_empty() {
+                continue;
+            }
+
+            let chunks = split_into_chunks(&parsed_file, 4096);
+
+            let embedding = Matrix::new(embed_batch(&chunks)
+                .await?).sum_rows();
             embed_table.push((file_path, embedding));
         }
     }

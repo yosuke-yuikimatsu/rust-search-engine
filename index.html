@@ -1,19 +1,164 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <title>Search Engine</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Embedding Search Engine</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #e2e8f0;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 760px;
+            padding: 32px;
+        }
+
+        .card {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        }
+
+        h1 {
+            margin: 0 0 10px 0;
+            font-size: 30px;
+        }
+
+        .subtitle {
+            margin: 0 0 24px 0;
+            color: #94a3b8;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #cbd5e1;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 12px;
+            background: #0b1220;
+            color: #f8fafc;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.15);
+        }
+
+        button {
+            font: inherit;
+        }
+
+        #search-btn {
+            margin-top: 8px;
+            border: none;
+            border-radius: 12px;
+            padding: 14px 20px;
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        #search-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
         #result {
+            margin-top: 24px;
+            min-height: 80px;
+        }
+
+        .result-title {
+            margin-bottom: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #93c5fd;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .result-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .result-item {
+            width: 100%;
+            text-align: left;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: #020617;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            color: #cbd5e1;
+            cursor: pointer;
             white-space: pre-wrap;
-            margin-top: 16px;
+            overflow-wrap: anywhere;
+            transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+        }
+
+        .result-item:hover {
+            transform: translateY(-1px);
+            border-color: rgba(96, 165, 250, 0.45);
+            background: #071122;
+        }
+
+        .result-item:disabled {
+            opacity: 0.7;
+            cursor: wait;
         }
     </style>
 </head>
 <body>
-    <h1>Provide Your Query</h1>
-    <input id="query" type="text">
-    <button id="search-btn">Search</button>
+    <div class="container">
+        <div class="card">
+            <h1>Search Engine in Rust</h1>
+            <p class="subtitle">Search files and open them locally in VS Code</p>
 
-    <div id="result"></div>
+            <div class="form-group">
+                <label for="query">Query</label>
+                <input id="query" type="text" placeholder="Provide your query">
+            </div>
+
+            <div class="form-group">
+                <label for="dir">Directory</label>
+                <input id="dir" type="text" placeholder="Provide search directory">
+            </div>
+
+            <button id="search-btn" type="button">Search</button>
+
+            <div id="result"></div>
+        </div>
+    </div>
 
     <script src="index.js"></script>
 </body>
